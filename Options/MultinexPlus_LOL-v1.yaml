@@ -1,0 +1,153 @@
+# general settings
+name: Enhancement_MultinexPlus_LOL_v1
+model_type: ImageCleanModel
+scale: 1
+num_gpu: 1  # set num_gpu: 0 for cpu mode
+manual_seed: 100
+use_amp: false
+
+# dataset and data loader settings
+datasets:
+  train:
+    name: TrainSet
+    type: Dataset_PairedImage
+    dataroot_gt: data/LOLv1/Train/target
+    dataroot_lq: data/LOLv1/Train/input
+    geometric_augs: true
+
+    filename_tmpl: '{}'
+    io_backend:
+      type: disk
+
+    use_shuffle: true
+    num_worker_per_gpu: 8
+    batch_size_per_gpu: 8
+
+    mini_batch_sizes: [8]
+    iters: [150000]
+    gt_size: 256
+    gt_sizes: [256]
+
+    dataset_enlarge_ratio: 1
+    prefetch_mode: ~
+
+  val:
+    name: ValSet
+    type: Dataset_PairedImage
+    dataroot_gt: data/LOLv1/Test/target
+    dataroot_lq: data/LOLv1/Test/input
+    io_backend:
+      type: disk
+
+# network structures
+network_g:
+  type: MultinexPlus
+
+  in_ch: 3
+  out_ch: 3
+  base_channels: 40
+  width_mult: 1.5
+  reduction_ratio: 8
+  act: SiLU
+
+  illum_mid: 3
+  chroma_mid: 3
+  use_illum_attn: true
+  use_chroma_attn: true
+
+  # --- MultinexPlus Innovation Switches (toggle individually for Ablation Studies) ---
+  use_snr_priors: true        # Innovation 1: Analytic SNR-aware dark noise suppression + SNR prior channel
+  use_layernorm: true         # Innovation 2a: Replace BatchNorm2d with ChannelLayerNorm2d
+  use_subband_msef: true      # Innovation 2b: 1/2-scale low-frequency sub-band context in MSEF
+  use_rep_conv: true          # Innovation 2c: Structural re-parameterizable 3x3 DWConv (0 deploy overhead)
+  use_highlight_gate: true    # Innovation 3: Highlight-protected affine-residual formulation
+
+  retinex_residual: true
+  eps: 1.0e-4
+
+  illum_flags:
+    mean: false
+    rec709: true
+    vmax: true
+    lightness: true
+    ycgco: false
+    l2norm: true
+
+  chroma_flags:
+    yuv_uv: false
+    ycbcr_cbcr: true
+    opponent: false
+    chroma_rg: true
+    hsv_s: true
+
+  # Strictly match Baseline Multinex parameter budget (<= 45,000 params) for fair comparison!
+  target_params: 45000
+
+# path
+path:
+  pretrain_network_g: ~
+  strict_load_g: true
+  resume_state: ~
+
+# training settings
+train:
+  total_iter: 150000
+  warmup_iter: -100
+  use_grad_clip: true
+  ema_decay: 0
+
+  scheduler:
+    type: CosineAnnealingRestartCyclicLR
+    periods: [46000, 104000]
+    restart_weights: [1, 1]
+    eta_mins: [0.0003, 0.000001]
+
+  mixing_augs:
+    mixup: true
+    mixup_beta: 1.2
+    use_identity: true
+
+  optim_g:
+    type: AdamW
+    lr: !!float 3e-4
+    weight_decay: !!float 1e-4
+    betas: [0.9, 0.999]
+
+  # Enhanced frequency + chromatic + perceptual hybrid loss (MSE-dominant for high PSNR)
+  pixel_opt:
+    type: EnhancedHybridLoss
+    w_pixloss: 1.0
+    w_charb: 0.05
+    w_msssim: 0.2
+    w_perc: 0.01
+    w_fft: 0.05
+    w_color: 0.02
+
+# validation settings
+val:
+  window_size: 4
+  val_freq: !!float 500
+  save_img: false
+  rgb2bgr: true
+  use_image: false
+  max_minibatch: 8
+
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+
+# logging settings
+logger:
+  print_freq: 200
+  save_checkpoint_freq: !!float 1000
+  use_tb_logger: true
+  wandb:
+    project: low_light
+    resume_id: ~
+
+# dist training settings
+dist_params:
+  backend: nccl
+  port: 29500

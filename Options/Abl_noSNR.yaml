@@ -1,0 +1,129 @@
+datasets:
+  train:
+    batch_size_per_gpu: 8
+    dataroot_gt: data/LOLv1/Train/target
+    dataroot_lq: data/LOLv1/Train/input
+    dataset_enlarge_ratio: 1
+    filename_tmpl: '{}'
+    geometric_augs: true
+    gt_size: 256
+    gt_sizes:
+    - 256
+    io_backend:
+      type: disk
+    iters:
+    - 150000
+    mini_batch_sizes:
+    - 8
+    name: TrainSet
+    num_worker_per_gpu: 8
+    prefetch_mode: null
+    type: Dataset_PairedImage
+    use_shuffle: true
+  val:
+    dataroot_gt: data/LOLv1/Test/target
+    dataroot_lq: data/LOLv1/Test/input
+    io_backend:
+      type: disk
+    name: ValSet
+    type: Dataset_PairedImage
+dist_params:
+  backend: nccl
+  port: 29500
+logger:
+  print_freq: 200
+  save_checkpoint_freq: 1000.0
+  use_tb_logger: true
+  wandb:
+    project: low_light
+    resume_id: null
+manual_seed: 100
+model_type: ImageCleanModel
+name: Abl_noSNR
+network_g:
+  act: SiLU
+  base_channels: 40
+  chroma_flags:
+    chroma_rg: true
+    hsv_s: true
+    opponent: false
+    ycbcr_cbcr: true
+    yuv_uv: false
+  chroma_mid: 3
+  eps: 0.0001
+  illum_flags:
+    l2norm: true
+    lightness: true
+    mean: false
+    rec709: true
+    vmax: true
+    ycgco: false
+  illum_mid: 3
+  in_ch: 3
+  out_ch: 3
+  reduction_ratio: 8
+  retinex_residual: true
+  target_params: 45000
+  type: MultinexPlus
+  use_chroma_attn: true
+  use_highlight_gate: true
+  use_illum_attn: true
+  use_layernorm: true
+  use_rep_conv: true
+  use_snr_priors: false
+  use_subband_msef: true
+  width_mult: 1.5
+num_gpu: 1
+path:
+  pretrain_network_g: null
+  resume_state: null
+  strict_load_g: true
+scale: 1
+train:
+  ema_decay: 0
+  mixing_augs:
+    mixup: true
+    mixup_beta: 1.2
+    use_identity: true
+  optim_g:
+    betas:
+    - 0.9
+    - 0.999
+    lr: 0.0003
+    type: AdamW
+    weight_decay: 0.0001
+  pixel_opt:
+    type: EnhancedHybridLoss
+    w_charb: 0.05
+    w_color: 0.02
+    w_fft: 0.05
+    w_msssim: 0.2
+    w_perc: 0.01
+    w_pixloss: 1.0
+  scheduler:
+    eta_mins:
+    - 0.0003
+    - 1.0e-06
+    periods:
+    - 46000
+    - 104000
+    restart_weights:
+    - 1
+    - 1
+    type: CosineAnnealingRestartCyclicLR
+  total_iter: 150000
+  use_grad_clip: true
+  warmup_iter: -100
+use_amp: false
+val:
+  max_minibatch: 8
+  metrics:
+    psnr:
+      crop_border: 0
+      test_y_channel: false
+      type: calculate_psnr
+  rgb2bgr: true
+  save_img: false
+  use_image: false
+  val_freq: 500.0
+  window_size: 4

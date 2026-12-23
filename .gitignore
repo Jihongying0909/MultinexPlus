@@ -1,0 +1,25 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+build/
+dist/
+
+# Datasets & caches (keep pretrained_weights/*.pth tracked for 1-click reproduction)
+data/
+datasets/
+.torch_cache/
+experiments/
+tb_logger/
+wandb/
+results/
+
+# OS / IDE / Archive files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.zip
+*.tar.gz
